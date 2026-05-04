@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case Opening Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: transparent;
+    font-family: 'Kanit', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .reel-wrapper { position: relative; width: 700px; padding: 16px 0; }
+
+  /* result popup above reel */
+  .result-popup {
+    position: absolute;
+    top: -84px;
+    left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .result-popup.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .res-media-wrap { display: flex; justify-content: center; margin-bottom: 4px; }
+  .res-media-wrap img  { width: 44px; height: 44px; object-fit: contain; border-radius: 5px; }
+  .res-media-wrap span { font-size: 34px; line-height: 1; }
+  .res-name {
+    font-size: 19px; font-weight: 700; color: #fff;
+    text-shadow: 0 0 24px rgba(255,255,255,0.3);
+    letter-spacing: 0.04em;
+  }
+  .res-rarity { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 2px; }
+
+  /* reel */
+  .reel-container {
+    position: relative;
+    width: 100%;
+    height: 120px;
+    overflow: hidden;
+    border-radius: 6px;
+    border: 2px solid rgba(255,255,255,0.1);
+    background: rgba(10,10,10,0.8);
+    backdrop-filter: blur(8px);
+  }
+  .reel-container::before, .reel-container::after {
+    content: '';
+    position: absolute; top: 0; bottom: 0; width: 130px;
+    z-index: 5; pointer-events: none;
+  }
+  .reel-container::before { left: 0; background: linear-gradient(to right, rgba(10,10,10,0.94), transparent); }
+  .reel-container::after  { right: 0; background: linear-gradient(to left, rgba(10,10,10,0.94), transparent); }
+
+  .reel-marker {
+    position: absolute; top: 0; bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 116px;
+    border-left: 2px solid rgba(255,200,50,0.85);
+    border-right: 2px solid rgba(255,200,50,0.85);
+    z-index: 6; pointer-events: none;
+  }
+  .reel-marker::before, .reel-marker::after {
+    content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+    border-left: 9px solid transparent; border-right: 9px solid transparent;
+  }
+  .reel-marker::before { top: -1px; border-top: 13px solid rgba(255,200,50,0.9); }
+  .reel-marker::after  { bottom: -1px; border-bottom: 13px solid rgba(255,200,50,0.9); }
+
+  .reel-track { display: flex; align-items: center; height: 100%; will-change: transform; }
+
+  .reel-item {
+    flex: 0 0 112px; height: 102px; margin: 0 3px;
+    border-radius: 5px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 6px 4px;
+    background: rgba(28,28,28,0.9);
+    text-align: center;
+    border: 2px solid #555; border-bottom-width: 4px;
+  }
+  .reel-item img.item-img { width: 58px; height: 58px; object-fit: contain; border-radius: 4px; margin-bottom: 5px; display: block; }
+  .reel-item span.item-icon { font-size: 32px; line-height: 1; margin-bottom: 5px; display: block; }
+  .reel-item .item-name {
+    font-size: 9.5px; color: #bbb; font-weight: 600;
+    line-height: 1.2; letter-spacing: 0.02em; text-transform: uppercase;
+    max-width: 104px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+
+  /* open button */
+  .open-btn {
+    margin-top: 14px;
+    padding: 10px 56px;
+    font-family: 'Kanit', sans-serif; font-size: 15px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: #111; background: #FFD700;
+    border: none; border-radius: 4px; cursor: pointer;
+    box-shadow: 0 0 0 2px rgba(255,215,0,0.28);
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  }
+  .open-btn:hover:not(:disabled) { background: #ffe033; box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+  .open-btn:active:not(:disabled) { transform: scale(0.97); }
+  .open-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  @keyframes flashAnim {
+    0%,100% { box-shadow: 0 0 0px rgba(255,215,0,0); }
+    50%      { box-shadow: 0 0 80px rgba(255,215,0,0.7); }
+  }
+  .reel-container.flash-effect { animation: flashAnim 0.65s ease 2; }
+
+  @keyframes borderGlow {
+    0%   { border-color: var(--ga); }
+    50%  { border-color: var(--gb); }
+    100% { border-color: var(--ga); }
+  }
+  .reel-item.glow-border { animation: borderGlow 1.4s infinite ease-in-out; }
+</style>
+</head>
+<body>
+
+<div class="reel-wrapper">
+  <div class="result-popup" id="resultPopup">
+    <div class="res-media-wrap" id="resMedia"></div>
+    <div class="res-name" id="resName"></div>
+    <div class="res-rarity" id="resRarity"></div>
+  </div>
+  <div class="reel-container" id="reelContainer">
+    <div class="reel-marker"></div>
+    <div class="reel-track" id="reelTrack"></div>
+  </div>
+</div>
+
+<button class="open-btn" id="openBtn" onclick="openCase()">เปิดกล่อง</button>
+
+<script>
+const ITEM_W = 118;
+let rarities = [], items = [], imgMap = {}, spinning = false;
+
+const DEFAULT_RARITIES = [
+  { id:'r1', name:'ธรรมดา',   color:'#888888', flash:false, glow:false, glowB:'#888888' },
+  { id:'r2', name:'หายาก',    color:'#5E98D9', flash:false, glow:false, glowB:'#5E98D9' },
+  { id:'r3', name:'เพชร',     color:'#00CFFF', flash:false, glow:false, glowB:'#00CFFF' },
+  { id:'r4', name:'มหากาพย์', color:'#B44FFF', flash:false, glow:false, glowB:'#B44FFF' },
+  { id:'r5', name:'ตำนาน',    color:'#FFD700', flash:true,  glow:true,  glowB:'#FF8C00' },
+  { id:'r6', name:'จักรวาล',  color:'#FF4FD8', flash:true,  glow:true,  glowB:'#00CFFF' },
+];
+const DEFAULT_ITEMS = [
+  { id:'i1', icon:'🎁', image:'', name:'กล่องปริศนา',       rarity:'r1', weight:40  },
+  { id:'i2', icon:'🧸', image:'', name:'ตุ๊กตาน่ารัก',      rarity:'r1', weight:35  },
+  { id:'i3', icon:'🍜', image:'', name:'ก๋วยเตี๋ยว 1 ชาม',  rarity:'r1', weight:30  },
+  { id:'i4', icon:'🎮', image:'', name:'จอย Gamepad',        rarity:'r2', weight:18  },
+  { id:'i5', icon:'👟', image:'', name:'รองเท้า Limited',    rarity:'r2', weight:12  },
+  { id:'i6', icon:'💻', image:'', name:'โน้ตบุ๊ก',           rarity:'r3', weight:7   },
+  { id:'i7', icon:'📱', image:'', name:'สมาร์ทโฟน',          rarity:'r3', weight:5   },
+  { id:'i8', icon:'💎', image:'', name:'คริสตัล',            rarity:'r4', weight:3   },
+  { id:'i9', icon:'👑', image:'', name:'มงกุฎ LEGEND',       rarity:'r5', weight:1   },
+  { id:'i10',icon:'🌟', image:'', name:'ดาวจักรวาล JACKPOT', rarity:'r6', weight:0.3 },
+];
+
+function loadData() {
+  try {
+    rarities = JSON.parse(localStorage.getItem('co_rarities')) || DEFAULT_RARITIES;
+    items    = JSON.parse(localStorage.getItem('co_items'))    || DEFAULT_ITEMS;
+    imgMap   = JSON.parse(localStorage.getItem('co_images'))   || {};
+  } catch(e) {
+    rarities = DEFAULT_RARITIES; items = DEFAULT_ITEMS; imgMap = {};
+  }
+}
+
+function getRarity(id) { return rarities.find(r => r.id === id) || rarities[0] || { color:'#888', name:'-', flash:false, glow:false, glowB:'#888' }; }
+
+function pickWeighted() {
+  const total = items.reduce((s, i) => s + i.weight, 0);
+  let r = Math.random() * total;
+  for (const item of items) { r -= item.weight; if (r <= 0) return item; }
+  return items[items.length - 1];
+}
+
+function makeMedia(item, large) {
+  if (item.image && imgMap[item.image]) {
+    const img = document.createElement('img');
+    img.src = imgMap[item.image]; img.alt = item.name;
+    if (large) { img.style.cssText = 'width:44px;height:44px;object-fit:contain;border-radius:5px'; }
+    else img.className = 'item-img';
+    return img;
+  }
+  const span = document.createElement('span');
+  span.className = large ? '' : 'item-icon';
+  span.textContent = item.icon || '🎁';
+  if (large) span.style.fontSize = '34px';
+  return span;
+}
+
+function buildStrip(count, winItem, winPos) {
+  const arr = [];
+  for (let i = 0; i < count; i++) arr.push(pickWeighted());
+  arr[winPos] = winItem;
+  return arr;
+}
+
+function renderTrack(arr) {
+  const track = document.getElementById('reelTrack');
+  track.innerHTML = '';
+  arr.forEach(item => {
+    const r = getRarity(item.rarity);
+    const div = document.createElement('div');
+    div.className = 'reel-item';
+    div.style.borderColor = r.color;
+    if (r.glow) {
+      div.classList.add('glow-border');
+      div.style.setProperty('--ga', r.color);
+      div.style.setProperty('--gb', r.glowB || r.color);
+    }
+    div.appendChild(makeMedia(item, false));
+    const name = document.createElement('div');
+    name.className = 'item-name'; name.textContent = item.name;
+    div.appendChild(name);
+    track.appendChild(div);
+  });
+}
+
+function openCase() {
+  if (spinning || items.length === 0) return;
+  spinning = true;
+  loadData(); // sync latest config
+  const btn = document.getElementById('openBtn');
+  const track = document.getElementById('reelTrack');
+  const container = document.getElementById('reelContainer');
+  const popup = document.getElementById('resultPopup');
+
+  btn.disabled = true;
+  popup.classList.remove('show');
+  container.classList.remove('flash-effect');
+
+  const win = pickWeighted();
+  const COUNT = 50;
+  const winPos = Math.floor(COUNT * 0.72) + Math.floor(Math.random() * 4);
+  renderTrack(buildStrip(COUNT, win, winPos));
+
+  const centerX = container.offsetWidth / 2;
+  track.style.transition = 'none';
+  track.style.transform = 'translateX(0px)';
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const targetX = -(winPos * ITEM_W - centerX + ITEM_W / 2);
+      const jitter = (Math.random() - 0.5) * (ITEM_W * 0.5);
+      const finalX = targetX + jitter;
+      const dur = 4000 + Math.random() * 700;
+
+      track.style.transition = `transform ${dur}ms cubic-bezier(0.12, 1, 0.2, 1)`;
+      track.style.transform = `translateX(${finalX}px)`;
+
+      setTimeout(() => {
+        showResult(win);
+        spinning = false;
+        btn.disabled = false;
+      }, dur + 200);
+    });
+  });
+}
+
+function showResult(item) {
+  const popup = document.getElementById('resultPopup');
+  const container = document.getElementById('reelContainer');
+  const r = getRarity(item.rarity);
+
+  const wrap = document.getElementById('resMedia');
+  wrap.innerHTML = ''; wrap.appendChild(makeMedia(item, true));
+  document.getElementById('resName').textContent = item.name;
+  document.getElementById('resRarity').innerHTML = `<span style="color:${r.color}">${r.name}</span>`;
+  popup.classList.add('show');
+
+  if (r.flash) { void container.offsetWidth; container.classList.add('flash-effect'); }
+}
+
+loadData();
+</script>
+</body>
+</html>

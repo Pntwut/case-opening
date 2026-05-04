@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case Opening — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e12;
+  --surface: #16161c;
+  --surface2: #1e1e28;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #e8e8f0;
+  --muted: #7070a0;
+  --accent: #FFD700;
+  --accent2: #FF8C00;
+  --radius: 8px;
+  --font: 'Kanit', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+/* ---- LAYOUT ---- */
+.shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+/* ---- SIDEBAR ---- */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 28px 20px;
+  display: flex; flex-direction: column; gap: 8px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.logo { font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+.logo span { font-size: 20px; }
+.nav-label { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; padding: 16px 8px 6px; }
+.nav-btn {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 6px;
+  font-family: var(--font); font-size: 14px; font-weight: 400;
+  color: var(--muted); background: transparent; border: none; cursor: pointer;
+  text-align: left; transition: all 0.15s; width: 100%;
+}
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-btn.active { background: rgba(255,215,0,0.1); color: var(--accent); font-weight: 600; }
+.nav-btn .ico { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-foot { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); }
+.overlay-link {
+  display: block; text-align: center; padding: 10px;
+  background: var(--accent); color: #111; font-weight: 700; font-size: 13px;
+  border-radius: 6px; text-decoration: none; letter-spacing: 0.06em;
+  transition: background 0.15s;
+}
+.overlay-link:hover { background: #ffe033; }
+
+/* ---- MAIN ---- */
+.main { padding: 36px 40px; }
+.page-head { margin-bottom: 32px; }
+.page-head h1 { font-size: 22px; font-weight: 700; color: var(--text); }
+.page-head p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+/* ---- SECTION ---- */
+.section { display: none; }
+.section.active { display: block; }
+
+/* ---- CARDS ---- */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; margin-bottom: 20px;
+}
+.card-title { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 18px; }
+
+/* ---- RARITY TABLE ---- */
+.rarity-list { display: flex; flex-direction: column; gap: 10px; }
+.rarity-row {
+  display: grid; grid-template-columns: 36px 1fr 130px 90px 90px 36px;
+  gap: 10px; align-items: center;
+}
+.rarity-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border2); flex-shrink: 0; }
+.rarity-name-inp, .rarity-color-inp, .rarity-weight-inp, .rarity-glow-inp { font-family: var(--font); }
+input[type=text], input[type=number], input[type=color], select, textarea {
+  background: var(--surface2); border: 1px solid var(--border2); color: var(--text);
+  border-radius: 6px; padding: 7px 10px; font-size: 13px; font-family: var(--font);
+  width: 100%; outline: none; transition: border-color 0.15s;
+}
+input:focus, select:focus, textarea:focus { border-color: rgba(255,215,0,0.5); }
+input[type=color] { padding: 2px 4px; height: 36px; cursor: pointer; }
+.toggle-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.toggle { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider-tog {
+  position: absolute; inset: 0; background: var(--surface2); border-radius: 20px;
+  border: 1px solid var(--border2); cursor: pointer; transition: background 0.2s;
+}
+.slider-tog::before {
+  content: ''; position: absolute; width: 14px; height: 14px; left: 2px; top: 2px;
+  background: var(--muted); border-radius: 50%; transition: all 0.2s;
+}
+.toggle input:checked + .slider-tog { background: rgba(255,215,0,0.2); border-color: var(--accent); }
+.toggle input:checked + .slider-tog::before { left: 18px; background: var(--accent); }
+.del-btn {
+  background: transparent; border: 1px solid var(--border2); color: var(--muted);
+  width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+}
+.del-btn:hover { border-color: #eb4b4b; color: #eb4b4b; background: rgba(235,75,75,0.08); }
+.add-btn {
+  background: transparent; border: 1px dashed var(--border2); color: var(--muted);
+  padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  font-family: var(--font); transition: all 0.15s; margin-top: 6px;
+}
+.add-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,215,0,0.06); }
+
+/* ---- ITEMS TABLE ---- */
+.items-list { display: flex; flex-direction: column; gap: 10px; }
+.item-row {
+  display: grid; grid-template-columns: 50px 52px 1fr 150px 100px 36px;
+  gap: 10px; align-items: center;
+}
+.item-preview {
+  width: 44px; height: 44px; border-radius: 6px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; overflow: hidden; flex-shrink: 0;
+}
+.item-preview img { width: 100%; height: 100%; object-fit: contain; }
+.img-btn {
+  width: 44px; height: 44px; background: var(--surface2);
+  border: 1px dashed var(--border2); border-radius: 6px;
+  color: var(--muted); font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; flex-shrink: 0;
+}
+.img-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---- SAVE BAR ---- */
+.save-bar {
+  position: fixed; bottom: 0; left: 260px; right: 0;
+  background: var(--surface); border-top: 1px solid var(--border);
+  padding: 14px 40px; display: flex; align-items: center; justify-content: space-between;
+  z-index: 100;
+}
+.save-status { font-size: 13px; color: var(--muted); }
+.save-status.ok { color: #4caf81; }
+.save-btn {
+  background: var(--accent); color: #111; font-weight: 700; font-size: 14px;
+  border: none; border-radius: 6px; padding: 10px 32px; cursor: pointer;
+  font-family: var(--font); letter-spacing: 0.05em; transition: background 0.15s;
+}
+.save-btn:hover { background: #ffe033; }
+
+/* ---- STATS ---- */
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.stat-card { background: var(--surface2); border-radius: 8px; padding: 18px; text-align: center; }
+.stat-num { font-size: 28px; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* ---- PREVIEW ---- */
+.preview-wrap {
+  background: repeating-conic-gradient(#1a1a22 0% 25%, #0e0e12 0% 50%) 0 0 / 20px 20px;
+  border-radius: 8px; padding: 32px; display: flex; flex-direction: column;
+  align-items: center; gap: 14px;
+}
+.rarity-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 2px solid; margin: 4px;
+}
+
+/* ---- COLUMN HEADERS ---- */
+.col-head { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; padding-bottom: 8px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.rarity-col-head { display: grid; grid-template-columns: 36px 1fr 130px 90px 90px 36px; gap: 10px; }
+.item-col-head { display: grid; grid-template-columns: 50px 52px 1fr 150px 100px 36px; gap: 10px; }
+
+/* image store */
+.img-store { display: none; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo"><span>🎰</span> Case Admin</div>
+
+    <span class="nav-label">จัดการ</span>
+    <button class="nav-btn active" onclick="showSection('items')" id="nav-items">
+      <span class="ico">🎁</span> ของรางวัล
+    </button>
+    <button class="nav-btn" onclick="showSection('rarities')" id="nav-rarities">
+      <span class="ico">💎</span> ระดับความหายาก
+    </button>
+    <button class="nav-btn" onclick="showSection('preview')" id="nav-preview">
+      <span class="ico">👁</span> ดูตัวอย่าง
+    </button>
+    <button class="nav-btn" onclick="showSection('stats')" id="nav-stats">
+      <span class="ico">📊</span> สถิติ
+    </button>
+
+    <div class="sidebar-foot">
+      <a href="overlay.html" target="_blank" class="overlay-link">🎬 เปิด Overlay</a>
+      <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px;">ใช้ URL นี้ใน OBS/Tikfinity</p>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ITEMS -->
+    <div class="section active" id="section-items">
+      <div class="page-head">
+        <h1>ของรางวัล</h1>
+        <p>เพิ่ม/แก้ไข/ลบของรางวัลในกล่อง รองรับรูปภาพและอิโมจิ</p>
+      </div>
+      <div class="card">
+        <div class="col-head item-col-head">
+          <div>รูป</div><div>อัปโหลด</div><div>ชื่อ</div><div>ระดับ</div><div>น้ำหนัก</div><div></div>
+        </div>
+        <div class="items-list" id="itemsList"></div>
+        <button class="add-btn" onclick="addItem()" style="margin-top:12px">+ เพิ่มของรางวัล</button>
+      </div>
+    </div>
+
+    <!-- RARITIES -->
+    <div class="section" id="section-rarities">
+      <div class="page-head">
+        <h1>ระดับความหายาก</h1>
+        <p>กำหนดชื่อ สีกรอบ และเอฟเฟกต์ของแต่ละระดับ</p>
+      </div>
+      <div class="card">
+        <div class="col-head rarity-col-head">
+          <div></div><div>ชื่อระดับ</div><div>สีกรอบ</div><div>ไฟวาบ</div><div>กรอบกระพริบ</div><div></div>
+        </div>
+        <div class="rarity-list" id="rarityList"></div>
+        <button class="add-btn" onclick="addRarity()" style="margin-top:12px">+ เพิ่มระดับ</button>
+      </div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="section" id="section-preview">
+      <div class="page-head">
+        <h1>ตัวอย่าง</h1>
+        <p>ดูสีกรอบและ badge ของแต่ละระดับ</p>
+      </div>
+      <div class="card">
+        <div class="preview-wrap" id="previewWrap"></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="section" id="section-stats">
+      <div class="page-head">
+        <h1>สถิติ</h1>
+        <p>โอกาสออกของแต่ละชิ้น</p>
+      </div>
+      <div class="card" id="statsCard"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- SAVE BAR -->
+<div class="save-bar">
+  <span class="save-status" id="saveStatus">ยังไม่ได้บันทึก</span>
+  <button class="save-btn" onclick="saveData()">บันทึก</button>
+</div>
+
+<!-- hidden image store -->
+<div class="img-store" id="imgStore"></div>
+
+<script>
+// ---- DEFAULT DATA ----
+const DEFAULT_RARITIES = [
+  { id: 'r1', name: 'ธรรมดา',    color: '#888888', flash: false, glow: false, glowB: '#888888' },
+  { id: 'r2', name: 'หายาก',     color: '#5E98D9', flash: false, glow: false, glowB: '#5E98D9' },
+  { id: 'r3', name: 'เพชร',      color: '#00CFFF', flash: false, glow: false, glowB: '#00CFFF' },
+  { id: 'r4', name: 'มหากาพย์',  color: '#B44FFF', flash: false, glow: false, glowB: '#B44FFF' },
+  { id: 'r5', name: 'ตำนาน',     color: '#FFD700', flash: true,  glow: true,  glowB: '#FF8C00' },
+  { id: 'r6', name: 'จักรวาล',   color: '#FF4FD8', flash: true,  glow: true,  glowB: '#00CFFF' },
+];
+const DEFAULT_ITEMS = [
+  { id: 'i1', icon: '🎁', image: '', name: 'กล่องปริศนา',       rarity: 'r1', weight: 40 },
+  { id: 'i2', icon: '🧸', image: '', name: 'ตุ๊กตาน่ารัก',      rarity: 'r1', weight: 35 },
+  { id: 'i3', icon: '🍜', image: '', name: 'ก๋วยเตี๋ยว 1 ชาม',  rarity: 'r1', weight: 30 },
+  { id: 'i4', icon: '🎮', image: '', name: 'จอย Gamepad',        rarity: 'r2', weight: 18 },
+  { id: 'i5', icon: '👟', image: '', name: 'รองเท้า Limited',    rarity: 'r2', weight: 12 },
+  { id: 'i6', icon: '💻', image: '', name: 'โน้ตบุ๊ก',           rarity: 'r3', weight: 7  },
+  { id: 'i7', icon: '📱', image: '', name: 'สมาร์ทโฟน',          rarity: 'r3', weight: 5  },
+  { id: 'i8', icon: '💎', image: '', name: 'คริสตัล',            rarity: 'r4', weight: 3  },
+  { id: 'i9', icon: '👑', image: '', name: 'มงกุฎ LEGEND',       rarity: 'r5', weight: 1  },
+  { id:'i10', icon: '🌟', image: '', name: 'ดาวจักรวาล JACKPOT', rarity: 'r6', weight: 0.3 },
+];
+
+let rarities = [], items = [], imgMap = {}, uid = Date.now();
+
+function loadData() {
+  try {
+    rarities = JSON.parse(localStorage.getItem('co_rarities')) || DEFAULT_RARITIES;
+    items    = JSON.parse(localStorage.getItem('co_items'))    || DEFAULT_ITEMS;
+    imgMap   = JSON.parse(localStorage.getItem('co_images'))   || {};
+  } catch(e) {
+    rarities = DEFAULT_RARITIES; items = DEFAULT_ITEMS; imgMap = {};
+  }
+}
+
+function saveData() {
+  localStorage.setItem('co_rarities', JSON.stringify(rarities));
+  localStorage.setItem('co_items',    JSON.stringify(items));
+  localStorage.setItem('co_images',   JSON.stringify(imgMap));
+  const s = document.getElementById('saveStatus');
+  s.textContent = 'บันทึกแล้ว ✓'; s.className = 'save-status ok';
+  setTimeout(() => { s.textContent = 'บันทึกแล้ว'; }, 3000);
+}
+
+function newId() { return 'x' + (uid++); }
+
+// ---- SECTION NAV ----
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'preview') renderPreview();
+  if (name === 'stats')   renderStats();
+}
+
+// ---- RARITY RENDER ----
+function renderRarities() {
+  const list = document.getElementById('rarityList');
+  list.innerHTML = '';
+  rarities.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'rarity-row';
+    row.innerHTML = `
+      <div class="rarity-swatch" style="background:${r.color};border-color:${r.color}"></div>
+      <input type="text" value="${r.name}" placeholder="ชื่อระดับ" oninput="rarities[${i}].name=this.value;renderRarities()">
+      <div style="display:flex;align-items:center;gap:6px">
+        <input type="color" value="${r.color}" style="width:44px;flex-shrink:0" oninput="rarities[${i}].color=this.value;this.closest('.rarity-row').querySelector('.rarity-swatch').style.background=this.value;this.closest('.rarity-row').querySelector('.rarity-swatch').style.borderColor=this.value">
+        <input type="color" value="${r.glowB||r.color}" title="สีสลับกระพริบ" style="width:44px;flex-shrink:0" oninput="rarities[${i}].glowB=this.value">
+      </div>
+      <div class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" ${r.flash?'checked':''} onchange="rarities[${i}].flash=this.checked"><span class="slider-tog"></span></label>
+        <span>ไฟวาบ</span>
+      </div>
+      <div class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" ${r.glow?'checked':''} onchange="rarities[${i}].glow=this.checked"><span class="slider-tog"></span></label>
+        <span>กระพริบ</span>
+      </div>
+      <button class="del-btn" onclick="rarities.splice(${i},1);renderRarities()">×</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function addRarity() {
+  rarities.push({ id: newId(), name: 'ใหม่', color: '#ffffff', flash: false, glow: false, glowB: '#ffffff' });
+  renderRarities();
+}
+
+// ---- ITEM RENDER ----
+function getRarityOptions(selectedId) {
+  return rarities.map(r =>
+    `<option value="${r.id}" ${r.id===selectedId?'selected':''}>${r.name}</option>`
+  ).join('');
+}
+
+function renderItems() {
+  const list = document.getElementById('itemsList');
+  list.innerHTML = '';
+  items.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'item-row';
+
+    // preview
+    const prev = document.createElement('div');
+    prev.className = 'item-preview';
+    prev.id = `prev_${i}`;
+    if (item.image && imgMap[item.image]) {
+      const img = document.createElement('img');
+      img.src = imgMap[item.image];
+      prev.appendChild(img);
+    } else {
+      prev.textContent = item.icon || '🎁';
+    }
+
+    // upload btn
+    const upBtn = document.createElement('button');
+    upBtn.className = 'img-btn';
+    upBtn.title = 'อัปโหลดรูป';
+    upBtn.textContent = '📷';
+    upBtn.onclick = () => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = e => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const key = 'img_' + newId();
+          imgMap[key] = ev.target.result;
+          items[i].image = key;
+          renderItems();
+        };
+        reader.readAsDataURL(file);
+      };
+      inp.click();
+    };
+
+    // name input
+    const nameInp = document.createElement('input');
+    nameInp.type = 'text'; nameInp.value = item.name; nameInp.placeholder = 'ชื่อของรางวัล';
+    nameInp.oninput = e => items[i].name = e.target.value;
+
+    // rarity select
+    const rarSel = document.createElement('select');
+    rarSel.innerHTML = getRarityOptions(item.rarity);
+    rarSel.onchange = e => items[i].rarity = e.target.value;
+
+    // weight
+    const wInp = document.createElement('input');
+    wInp.type = 'number'; wInp.value = item.weight; wInp.min = 0; wInp.step = '0.1';
+    wInp.style.fontFamily = 'var(--mono)';
+    wInp.oninput = e => items[i].weight = parseFloat(e.target.value) || 0;
+
+    // delete
+    const del = document.createElement('button');
+    del.className = 'del-btn'; del.textContent = '×';
+    del.onclick = () => { items.splice(i, 1); renderItems(); };
+
+    row.appendChild(prev);
+    row.appendChild(upBtn);
+    row.appendChild(nameInp);
+    row.appendChild(rarSel);
+    row.appendChild(wInp);
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+function addItem() {
+  items.push({ id: newId(), icon: '🎁', image: '', name: 'ของรางวัลใหม่', rarity: rarities[0]?.id || 'r1', weight: 10 });
+  renderItems();
+}
+
+// ---- PREVIEW ----
+function renderPreview() {
+  const wrap = document.getElementById('previewWrap');
+  wrap.innerHTML = '<p style="font-size:13px;color:#7070a0;margin-bottom:16px">ตัวอย่างกรอบแต่ละระดับ</p><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px">' +
+    rarities.map(r => {
+      const glow = r.glow ? `animation:glow 1.4s infinite ease-in-out` : '';
+      return `<div style="padding:8px 18px;border-radius:999px;border:3px solid ${r.color};font-size:14px;font-weight:600;color:${r.color};${glow}">${r.name}</div>`;
+    }).join('') + '</div>';
+  const style = document.createElement('style');
+  style.textContent = `@keyframes glow{0%,100%{border-color:${rarities.find(r=>r.glow)?.color||'#fff'}}50%{border-color:${rarities.find(r=>r.glow)?.glowB||'#fff'}}}`;
+  wrap.appendChild(style);
+}
+
+// ---- STATS ----
+function renderStats() {
+  const total = items.reduce((s, i) => s + i.weight, 0);
+  const card = document.getElementById('statsCard');
+  card.innerHTML = `
+    <div class="stats-grid" style="margin-bottom:20px">
+      <div class="stat-card"><div class="stat-num">${items.length}</div><div class="stat-label">ของรางวัลทั้งหมด</div></div>
+      <div class="stat-card"><div class="stat-num">${rarities.length}</div><div class="stat-label">ระดับความหายาก</div></div>
+      <div class="stat-card"><div class="stat-num">${total.toFixed(1)}</div><div class="stat-label">น้ำหนักรวม</div></div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px">
+      <thead><tr style="color:var(--muted);font-size:11px;letter-spacing:0.08em;text-transform:uppercase">
+        <th style="text-align:left;padding:8px 0;border-bottom:1px solid var(--border)">ชื่อ</th>
+        <th style="text-align:left;padding:8px 0;border-bottom:1px solid var(--border)">ระดับ</th>
+        <th style="text-align:right;padding:8px 0;border-bottom:1px solid var(--border)">น้ำหนัก</th>
+        <th style="text-align:right;padding:8px 0;border-bottom:1px solid var(--border)">โอกาส</th>
+      </tr></thead>
+      <tbody>` +
+    [...items].sort((a,b)=>b.weight-a.weight).map(item => {
+      const r = rarities.find(r => r.id === item.rarity);
+      const pct = total > 0 ? (item.weight / total * 100) : 0;
+      return `<tr>
+        <td style="padding:8px 0;border-bottom:1px solid var(--border)">${item.icon || ''} ${item.name}</td>
+        <td style="padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:${r?.color||'#888'};font-size:12px;font-weight:600">${r?.name||'-'}</span></td>
+        <td style="padding:8px 0;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono)">${item.weight}</td>
+        <td style="padding:8px 0;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono)">${pct.toFixed(2)}%</td>
+      </tr>`;
+    }).join('') +
+    `</tbody></table>`;
+}
+
+// ---- INIT ----
+loadData();
+renderRarities();
+renderItems();
+</script>
+</body>
+</html>
